@@ -33,9 +33,6 @@ export async function getAIService(subjectId?: string): Promise<AIService> {
     const { defaultModel } = resolveCandidateModels(provider, config);
     const effectiveModel = overrideModel ?? defaultModel;
 
-    const { defaultModel } = resolveCandidateModels(provider, config);
-    const effectiveModel = overrideModel ?? defaultModel;
-
     if (provider === "openai") {
         const activeConfig = getActiveOpenAIConfig();
         const effectiveConfig = effectiveModel ? { ...activeConfig, model: effectiveModel } : activeConfig;
