@@ -30,6 +30,8 @@ export async function getAIService(subjectId?: string): Promise<AIService> {
     }
 
     const overrideModel = subjectId ? await resolveSubjectOverrideModel(subjectId, provider, config) : undefined;
+    const { defaultModel } = resolveCandidateModels(provider, config);
+    const effectiveModel = overrideModel ?? defaultModel;
 
     const { defaultModel } = resolveCandidateModels(provider, config);
     const effectiveModel = overrideModel ?? defaultModel;
