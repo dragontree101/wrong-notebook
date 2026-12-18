@@ -138,6 +138,43 @@ describe('/api/error-items', () => {
             expect(data.questionText).toBe('求解 x + 2 = 5');
         });
 
+        it('应该在不带原图时创建成功（originalImageUrl 归一为空串）', async () => {
+            // 举一反三"加入错题本"等场景没有原图；schema 中 originalImageUrl 为必填 String，
+            // 缺失会导致 PrismaClientValidationError（生产日志 2026-12-18 实测）
+            const errorItemData = {
+                questionText: '求解 2x - 3 = 7',
+                answerText: 'x = 5',
+                analysis: '移项得 2x = 10',
+                knowledgePoints: ['一元一次方程'],
+                subjectId: 'notebook-1',
+            };
+
+            mocks.mockPrismaErrorItem.create.mockResolvedValue({
+                id: 'error-item-noimg',
+                ...errorItemData,
+                userId: 'user-123',
+                masteryLevel: 0,
+            });
+
+            const request = new Request('http://localhost/api/error-items', {
+                method: 'POST',
+                body: JSON.stringify(errorItemData),
+                headers: { 'Content-Type': 'application/json' },
+            });
+
+            const response = await POST(request);
+            const data = await response.json();
+
+            expect(response.status).toBe(201);
+            expect(data.id).toBe('error-item-noimg');
+            // 与导入流程一致：无图时落库为空串，消费方以真值判断"无图"
+            expect(mocks.mockPrismaErrorItem.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({ originalImageUrl: '' }),
+                })
+            );
+        });
+
         it('应该成功创建错题并关联到科目', async () => {
             const errorItemData = {
                 questionText: '计算 1 + 1',

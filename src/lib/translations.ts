@@ -302,6 +302,10 @@ export const translations = {
                 unknown: "An unknown error occurred. Please try again later.",
                 default: "Failed to generate question. Please try again.",
             },
+            addToNotebook: "Add to Notebook",
+            addedToNotebook: "Added to Notebook",
+            addFailed: "Failed to add to notebook. Please try again.",
+            noNotebook: "The original item has no notebook. Cannot add.",
             difficulty: {
                 label: "Difficulty",
                 easy: "Easy",
@@ -1057,6 +1061,10 @@ export const translations = {
                 unknown: "发生未知错误，请稍后重试。",
                 default: "生成失败，请重试。",
             },
+            addToNotebook: "加入错题本",
+            addedToNotebook: "已加入错题本",
+            addFailed: "加入错题本失败，请重试。",
+            noNotebook: "原错题未关联错题本，无法加入。",
             difficulty: {
                 label: "难度选择",
                 easy: "简单",

@@ -5,8 +5,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, RefreshCw, CheckCircle, Eye, Send, XCircle, ArrowLeft, House } from "lucide-react";
+import { Loader2, RefreshCw, CheckCircle, Eye, Send, XCircle, ArrowLeft, House, BookPlus } from "lucide-react";
 import { ParsedQuestion } from "@/lib/ai/types";
+
+// 生成接口在 ParsedQuestion 基础上附带原错题所属错题本 ID
+type PracticeQuestion = ParsedQuestion & { subjectId?: string | null };
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -23,7 +26,9 @@ function PracticeContent() {
     const errorItemId = searchParams.get("id");
     const { t, language } = useLanguage();
 
-    const [question, setQuestion] = useState<ParsedQuestion | null>(null);
+    const [question, setQuestion] = useState<PracticeQuestion | null>(null);
+    const [savingToNotebook, setSavingToNotebook] = useState(false);
+    const [addedToNotebook, setAddedToNotebook] = useState(false);
     const [loading, setLoading] = useState(false);
     const [showAnswer, setShowAnswer] = useState(false);
     const [userAnswer, setUserAnswer] = useState("");
@@ -59,6 +64,7 @@ function PracticeContent() {
         setIsSubmitted(false);
         setIsCorrect(null);
         setShowAnswer(false);
+        setAddedToNotebook(false);
         try {
             const timeout = config?.timeouts?.analyze || 180000;
             frontendLogger.info('[Practice]', 'Generating question', {
@@ -123,6 +129,43 @@ function PracticeContent() {
             difficulty,
             isCorrect: isMatch
         }).catch(err => console.error("Failed to save practice record:", err));
+    };
+
+    // 将生成的同类新题保存入原错题所在错题本；答错时携带用户答案与错误状态
+    const addToNotebook = async () => {
+        if (!question) return;
+        if (!question.subjectId) {
+            setError(t.practice.noNotebook || "原错题未关联错题本，无法加入。");
+            return;
+        }
+
+        setSavingToNotebook(true);
+        setError(null);
+        try {
+            const payload = {
+                questionText: question.questionText,
+                answerText: question.answerText,
+                analysis: question.analysis,
+                knowledgePoints: question.knowledgePoints,
+                subjectId: question.subjectId,
+                ...(isSubmitted && isCorrect === false
+                    ? { wrongAnswerText: userAnswer, mistakeStatus: "wrong_attempt" as const }
+                    : {}),
+            };
+            await apiClient.post("/api/error-items", payload);
+            setAddedToNotebook(true);
+            frontendLogger.info('[Practice]', 'Added generated question to notebook', {
+                subjectId: question.subjectId
+            });
+        } catch (err) {
+            console.error(err);
+            frontendLogger.error('[Practice]', 'Failed to add generated question to notebook', {
+                error: String(err)
+            });
+            setError(t.practice.addFailed || "加入错题本失败，请重试。");
+        } finally {
+            setSavingToNotebook(false);
+        }
     };
 
     if (!errorItemId) {
@@ -204,6 +247,29 @@ function PracticeContent() {
                             <CardTitle className="flex justify-between items-center">
                                 <span>{t.app.practiceProblem}</span>
                                 <div className="flex items-center gap-2">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={addToNotebook}
+                                        disabled={savingToNotebook || addedToNotebook || loading}
+                                    >
+                                        {savingToNotebook ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                {t.practice.addToNotebook}
+                                            </>
+                                        ) : addedToNotebook ? (
+                                            <>
+                                                <CheckCircle className="mr-2 h-4 w-4 text-green-600" />
+                                                {t.practice.addedToNotebook}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <BookPlus className="mr-2 h-4 w-4" />
+                                                {t.practice.addToNotebook}
+                                            </>
+                                        )}
+                                    </Button>
                                     <select
                                         value={difficulty}
                                         onChange={(e) => setDifficulty(e.target.value as any)}

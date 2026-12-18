@@ -65,7 +65,11 @@ export async function POST(req: Request) {
         const subjectName = errorItemWithSubject.subject?.name || "其他";
         similarQuestion.subject = validSubjects.includes(subjectName as any) ? subjectName as typeof validSubjects[number] : "其他";
 
-        return NextResponse.json(similarQuestion);
+        return NextResponse.json({
+            ...similarQuestion,
+            // 原错题所属错题本，供前端"加入错题本"免发额外请求
+            subjectId: errorItemWithSubject.subjectId ?? null,
+        });
     } catch (error) {
         logger.error({ error }, 'Error generating practice');
         const errorMessage = error instanceof Error ? error.message : "Failed to generate practice question";

@@ -104,6 +104,53 @@ describe('/api/practice', () => {
             expect(data.subject).toBe('数学');
         });
 
+        it('应该在响应中返回原错题的 subjectId', async () => {
+            mocks.mockPrismaErrorItem.findUnique.mockResolvedValue({
+                ...mockErrorItem,
+                subjectId: 'notebook-1',
+            });
+            mocks.mockAIService.generateSimilarQuestion.mockResolvedValue({
+                questionText: '题目',
+                answerText: '答案',
+                analysis: '解析',
+                knowledgePoints: [],
+            });
+
+            const request = new Request('http://localhost/api/practice/generate', {
+                method: 'POST',
+                body: JSON.stringify({ errorItemId: 'error-item-1', language: 'zh', difficulty: 'medium' }),
+                headers: { 'Content-Type': 'application/json' },
+            });
+
+            const response = await GENERATE_POST(request);
+            const data = await response.json();
+            expect(response.status).toBe(200);
+            expect(data.subjectId).toBe('notebook-1');
+        });
+
+        it('应该在没有关联错题本时返回 subjectId 为 null', async () => {
+            mocks.mockPrismaErrorItem.findUnique.mockResolvedValue({
+                ...mockErrorItem,
+                subjectId: null,
+            });
+            mocks.mockAIService.generateSimilarQuestion.mockResolvedValue({
+                questionText: '题目',
+                answerText: '答案',
+                analysis: '解析',
+                knowledgePoints: [],
+            });
+
+            const request = new Request('http://localhost/api/practice/generate', {
+                method: 'POST',
+                body: JSON.stringify({ errorItemId: 'error-item-1', language: 'zh' }),
+                headers: { 'Content-Type': 'application/json' },
+            });
+
+            const response = await GENERATE_POST(request);
+            const data = await response.json();
+            expect(data.subjectId).toBeNull();
+        });
+
         it('应该支持不同难度级别', async () => {
             mocks.mockPrismaErrorItem.findUnique.mockResolvedValue(mockErrorItem);
             mocks.mockAIService.generateSimilarQuestion.mockResolvedValue({

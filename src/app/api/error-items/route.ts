@@ -179,7 +179,9 @@ export async function POST(req: Request) {
                 data: {
                     userId: user.id,
                     subjectId: subjectId || undefined,
-                    originalImageUrl,
+                    // schema 中 originalImageUrl 为必填；无图场景（如举一反三加入错题本、导入）
+                    // 归一为空串，消费方均以真值判断"无图"
+                    originalImageUrl: originalImageUrl || '',
                     originalImages: originalImagesJson,
                     questionText,
                     answerText,
